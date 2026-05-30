@@ -229,7 +229,7 @@ exports.deletePost = async (req, res) => {
 
   try {
 
-    // Experts cannot delete posts
+ 
     if (req.user.role === "expert") {
 
       return res.status(403).json({
@@ -250,7 +250,7 @@ exports.deletePost = async (req, res) => {
 
     }
 
-    // OWNER CHECK
+  
     if (post.user.toString() !== req.user.id) {
 
       return res.status(403).json({

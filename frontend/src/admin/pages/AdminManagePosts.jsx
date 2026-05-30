@@ -260,7 +260,7 @@ function AdminManagePosts() {
                   <div className="flex gap-6 mt-5 text-sm text-gray-500">
 
                     <p>
-                      ❤️ {item.likes?.length || 0} Likes
+                      ❤️ {item.likes || 0} Likes
                     </p>
 
                     <p>
@@ -268,6 +268,7 @@ function AdminManagePosts() {
                     </p>
 
                   </div>
+                  
 
                   {/* ACTIONS */}
                   <div className="flex gap-3 mt-6">
@@ -396,7 +397,7 @@ function AdminManagePosts() {
               <div className="flex gap-8 mt-6 text-gray-500">
 
                 <p>
-                  ❤️ {selectedPost.likes?.length || 0} Likes
+                  ❤️ {selectedPost.likes || 0} Likes
                 </p>
 
                 <p>
@@ -404,6 +405,48 @@ function AdminManagePosts() {
                 </p>
 
               </div>
+              {/* COMMENTS */}
+<div className="mt-6">
+
+  <h3 className="font-bold text-lg mb-3">
+    Comments
+  </h3>
+
+  {
+    selectedPost.comments?.length > 0 ?
+
+    <div className="space-y-3 max-h-60 overflow-y-auto">
+
+      {
+        selectedPost.comments.map((comment,index)=>(
+          
+          <div
+            key={index}
+            className="bg-gray-100 p-3 rounded-xl"
+          >
+
+            <h4 className="font-semibold text-sm text-[#14b8a6]">
+              {comment.user?.name || "User"}
+            </h4>
+
+            <p className="text-gray-700">
+              {comment.text}
+            </p>
+
+          </div>
+        ))
+      }
+
+    </div>
+
+    :
+
+    <p className="text-gray-500">
+      No comments yet
+    </p>
+  }
+
+</div>
 
               {/* ACTIONS */}
               <div className="flex gap-4 mt-8">

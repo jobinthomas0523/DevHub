@@ -125,6 +125,7 @@ function AdminManageUsers() {
         )
 
       console.log(result)
+      alert("User Deleted")
 
       getAllUsers()
 
