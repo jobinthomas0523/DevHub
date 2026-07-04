@@ -229,3 +229,62 @@ exports.paymentSuccess = async (req,res) => {
   }
 
 }
+
+
+//ADMIN GET ALL PROJECTS
+
+exports.getAllProjects = async (req, res) => {
+  try {
+
+    const projects = await Project.find()
+      .populate("client")
+      .populate("expert");
+
+    res.status(200).json(projects);
+
+  } catch (err) {
+
+    res.status(500).json({
+      message: err.message
+    });
+
+  }
+};
+
+//ADMIN REVENUE
+exports.getRevenueAnalytics = async (req, res) => {
+  try {
+
+    const projects = await Project.find({
+      paymentStatus: "paid"
+    })
+      .populate("client")
+      .populate("expert");
+
+    const totalRevenue = projects.reduce(
+      (sum, project) => sum + project.budget,
+      0
+    );
+
+    const platformFee = totalRevenue * 0.2; // 20%
+
+    const expertEarnings = totalRevenue - platformFee;
+
+    const activeTransactions = projects.length;
+
+    res.status(200).json({
+      totalRevenue,
+      platformFee,
+      expertEarnings,
+      activeTransactions,
+      projects
+    });
+
+  } catch (err) {
+
+    res.status(500).json({
+      message: err.message
+    });
+
+  }
+};

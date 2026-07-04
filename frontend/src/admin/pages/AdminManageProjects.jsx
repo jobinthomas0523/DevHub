@@ -1,49 +1,70 @@
-import React, { useState } from 'react'
+import React, {  useState,useEffect } from 'react'
 import AdminSidebar from '../components/AdminSidebar'
 import Header from '../../components/Header'
+import { getAllProjectsAPI } from '../../services/allAPIs'
+import {  } from 'react'
+
 
 function AdminManageProjects() {
 
   const [showModal, setShowModal] = useState(false)
+  const [selectedProject, setSelectedProject] = useState(null)
 
-  const projects = [
-    {
-      id: 1,
-      title: "DevHub+ Platform",
-      client: "Jobin",
-      expert: "Alex",
-      budget: "₹25,000",
-      status: "active",
-      progress: 75
-    },
-    {
-      id: 2,
-      title: "Realtime Chat App",
-      client: "Sam",
-      expert: "John",
-      budget: "₹18,000",
-      status: "completed",
-      progress: 100
-    },
-    {
-      id: 3,
-      title: "Ecommerce Dashboard",
-      client: "Lee",
-      expert: "Max",
-      budget: "₹32,000",
-      status: "pending",
-      progress: 35
-    },
-    {
-      id: 4,
-      title: "Portfolio Website",
-      client: "Chris",
-      expert: "David",
-      budget: "₹12,000",
-      status: "active",
-      progress: 60
-    }
-  ]
+ const [projects,setProjects] =useState([])
+
+
+ const getAllProjetcs = async () =>{
+  try {
+    
+    const token = sessionStorage.getItem("token")
+
+const reqHeader = {
+  Authorization: `Bearer ${token}`
+}
+
+
+
+  const result = await getAllProjectsAPI(reqHeader)
+
+  console.log(result)
+  console.log("RESULT =", result)
+console.log("DATA =", result.data)
+
+  if (result && result.status === 200) {
+    setProjects(result.data)
+  }
+
+} catch (err) {
+  console.log("PROJECT ERROR:", err)
+}
+ }
+
+ useEffect(() => {
+  getAllProjetcs()
+ }, [])
+
+
+
+//  const getAllProjects = async () => {
+
+//   try {
+
+//     const result =
+//       await getAllProjectsAPI()
+
+//     if (result.status === 200) {
+
+//       setProjects(result.data)
+
+//     }
+
+//   } catch (err) {
+
+//     console.log(err)
+
+//   }
+
+// }
 
   return (
 
@@ -86,7 +107,7 @@ function AdminManageProjects() {
                 </p>
 
                 <h2 className="text-2xl font-bold text-[#14b8a6]">
-                  3,240
+                  {projects.length}
                 </h2>
 
               </div>
@@ -98,7 +119,7 @@ function AdminManageProjects() {
                 </p>
 
                 <h2 className="text-2xl font-bold text-purple-500">
-                  1,240
+                  {projects.filter(project => project.status === "active").length}
                 </h2>
 
               </div>
@@ -144,7 +165,7 @@ function AdminManageProjects() {
             {projects.map((project) => (
 
               <div
-                key={project.id}
+                key={project._id}
                 className="bg-white rounded-3xl shadow-md p-6 hover:shadow-xl transition"
               >
 
@@ -158,11 +179,11 @@ function AdminManageProjects() {
                     </h2>
 
                     <p className="text-gray-500 mt-1">
-                      Client : {project.client}
+                      Client : {project.client?.name}
                     </p>
 
                     <p className="text-gray-500">
-                      Expert : {project.expert}
+                      Expert : {project.expert?.name}
                     </p>
 
                   </div>
@@ -226,19 +247,20 @@ function AdminManageProjects() {
                 <div className="flex gap-3 mt-6">
 
                   <button
-                    onClick={() => setShowModal(true)}
+                    onClick={() => {setSelectedProject(project)
+                      setShowModal(true)}}
                     className="bg-[#14b8a6] hover:bg-[#0f9f91] transition text-white px-4 py-2 rounded-xl"
                   >
                     View
                   </button>
 
-                  <button className="bg-yellow-400 hover:bg-yellow-500 transition text-white px-4 py-2 rounded-xl">
+                  {/* <button className="bg-yellow-400 hover:bg-yellow-500 transition text-white px-4 py-2 rounded-xl">
                     Pause
                   </button>
 
                   <button className="bg-red-500 hover:bg-red-600 transition text-white px-4 py-2 rounded-xl">
                     Remove
-                  </button>
+                  </button> */}
 
                 </div>
 
@@ -271,7 +293,7 @@ function AdminManageProjects() {
             <div>
 
               <h1 className="text-3xl font-bold text-gray-800">
-                DevHub+ Platform
+               {selectedProject?.title}
               </h1>
 
               <p className="text-gray-500 mt-2">
@@ -290,7 +312,7 @@ function AdminManageProjects() {
                 </p>
 
                 <h2 className="text-xl font-semibold mt-1">
-                  Jobin
+                  {selectedProject?.client?.name}
                 </h2>
 
               </div>
@@ -302,7 +324,7 @@ function AdminManageProjects() {
                 </p>
 
                 <h2 className="text-xl font-semibold mt-1">
-                  Alex
+                  {selectedProject?.expert?.name}
                 </h2>
 
               </div>
@@ -314,7 +336,7 @@ function AdminManageProjects() {
                 </p>
 
                 <h2 className="text-xl font-semibold mt-1 text-[#14b8a6]">
-                  ₹25,000
+                 ₹{selectedProject?.budget}
                 </h2>
 
               </div>
@@ -343,7 +365,7 @@ function AdminManageProjects() {
                 </p>
 
                 <p className="font-semibold">
-                  75%
+                 {selectedProject?.progress || 0}%
                 </p>
 
               </div>
@@ -351,7 +373,10 @@ function AdminManageProjects() {
               <div className="w-full bg-gray-200 h-4 rounded-full overflow-hidden">
 
                 <div
-                  className="bg-[#14b8a6] h-4 rounded-full w-[75%]"
+                  className="bg-[#14b8a6] h-4 rounded-full"
+  style={{
+    width: `${selectedProject?.progress || 0}%`
+  }}
                 ></div>
 
               </div>

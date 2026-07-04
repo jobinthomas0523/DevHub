@@ -404,9 +404,7 @@ export const createCheckoutSessionAPI = async (reqBody, reqHeader) => {
 
 }
 
-// ==========================================
 // ADMIN - GET ALL USERS
-// ==========================================
 
 export const getAllUsersAPI = async (
   reqHeader
@@ -427,9 +425,7 @@ export const getAllUsersAPI = async (
 }
 
 
-// ==========================================
 // ADMIN - BLOCK USER
-// ==========================================
 
 export const blockUserAPI = async (
   userId,
@@ -450,10 +446,7 @@ export const blockUserAPI = async (
 
 }
 
-
-// ==========================================
 // ADMIN - DELETE USER
-// ==========================================
 
 export const deleteUserAPI = async (
   userId,
@@ -493,3 +486,14 @@ export const adminDeletePostAPI = async (
   )
 
 }
+
+//ADMIN - GET ALL PROJECTS
+
+export const getAllProjectsAPI = async (reqHeader) => {
+  return await commonAPI("GET",`${serverURL}/api/projects/all`,"",reqHeader)
+}
+
+//ADMIN REVENUE
+export const getRevenueAPI = async () => {
+  return await commonAPI("GET",`${serverURL}/api/admin/revenue`);
+};

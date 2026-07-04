@@ -1,6 +1,8 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Header from "../../components/Header";
 import AdminSidebar from "../components/AdminSidebar";
+// import { getRevenueAPI } from "../../services/allAPI";
+import { getRevenueAPI } from "../../services/allAPIs";
 
 import {
   AreaChart,
@@ -15,24 +17,62 @@ import {
   Cell,
 } from "recharts";
 
-const revenueData = [
-  { month: "Jan", revenue: 40000 },
-  { month: "Feb", revenue: 52000 },
-  { month: "Mar", revenue: 61000 },
-  { month: "Apr", revenue: 72000 },
-  { month: "May", revenue: 85000 },
-  { month: "Jun", revenue: 98000 },
-];
-
-const pieData = [
-  { name: "Platform Fee", value: 60 },
-  { name: "Subscriptions", value: 25 },
-  { name: "Ads", value: 15 },
-];
-
-const COLORS = ["#14b8a6", "#3b82f6", "#f59e0b"];
 
 function AdminRevenue() {
+    const [revenue, setRevenue] = useState({
+    totalRevenue: 0,
+    platformFee: 0,
+    expertEarnings: 0,
+    activeTransactions: 0,
+    projects: []
+  });
+
+  useEffect(() => {
+    getRevenue();
+  }, []);
+
+  const getRevenue = async () => {
+
+    try {
+
+      const result = await getRevenueAPI();
+
+      console.log("Revenue Result:", result);
+
+      if (result.status === 200) {
+
+        setRevenue(result.data);
+
+      }
+
+    } catch (err) {
+
+      console.log("Revenue Error:", err);
+
+    }
+
+  };
+
+  const revenueData = [
+    {
+      month: "Revenue",
+      revenue: revenue.totalRevenue
+    }
+  ];
+
+  const pieData = [
+    {
+      name: "Platform Fee",
+      value: revenue.platformFee
+    },
+    {
+      name: "Expert Earnings",
+      value: revenue.expertEarnings
+    }
+  ];
+
+  const COLORS = ["#14b8a6", "#3b82f6"];
+
 
   return (
 
@@ -67,9 +107,9 @@ function AdminRevenue() {
             </div>
 
             {/* EXPORT BUTTON */}
-            <button className="bg-[#14b8a6] hover:bg-[#0f9f91] transition text-white px-6 py-3 rounded-2xl shadow-md">
+            {/* <button className="bg-[#14b8a6] hover:bg-[#0f9f91] transition text-white px-6 py-3 rounded-2xl shadow-md">
               Export Report
-            </button>
+            </button> */}
 
           </div>
 
@@ -84,7 +124,7 @@ function AdminRevenue() {
               </p>
 
               <h2 className="text-3xl font-bold text-[#14b8a6] mt-2">
-                ₹8,42,000
+               ₹{revenue.totalRevenue}
               </h2>
 
               <p className="text-green-500 text-sm mt-3">
@@ -101,7 +141,7 @@ function AdminRevenue() {
               </p>
 
               <h2 className="text-3xl font-bold text-blue-500 mt-2">
-                ₹3,24,000
+               ₹{revenue.platformFee}
               </h2>
 
               <p className="text-green-500 text-sm mt-3">
@@ -118,7 +158,7 @@ function AdminRevenue() {
               </p>
 
               <h2 className="text-3xl font-bold text-purple-500 mt-2">
-                ₹5,18,000
+               ₹{revenue.expertEarnings}
               </h2>
 
               <p className="text-green-500 text-sm mt-3">
@@ -135,7 +175,7 @@ function AdminRevenue() {
               </p>
 
               <h2 className="text-3xl font-bold text-orange-500 mt-2">
-                1,245
+                {revenue.activeTransactions}
               </h2>
 
               <p className="text-green-500 text-sm mt-3">
@@ -358,46 +398,52 @@ function AdminRevenue() {
 
                 <tbody>
 
-                  {[1,2,3,4,5].map((item) => (
+  {revenue.projects?.map((project) => (
 
-                    <tr
-                      key={item}
-                      className="border-b hover:bg-gray-50 transition"
-                    >
+    <tr
+      key={project._id}
+      className="border-b hover:bg-gray-50 transition"
+    >
 
-                      <td className="p-5 font-semibold text-gray-800">
-                        DevHub+ Platform
-                      </td>
+      <td className="p-5 font-semibold text-gray-800">
+        {project.title}
+      </td>
 
-                      <td className="p-5 text-gray-600">
-                        Jobin
-                      </td>
+      <td className="p-5 text-gray-600">
+        {project.client?.name}
+      </td>
 
-                      <td className="p-5 text-gray-600">
-                        Alex
-                      </td>
+      <td className="p-5 text-gray-600">
+        {project.expert?.name}
+      </td>
 
-                      <td className="p-5 font-bold text-[#14b8a6]">
-                        ₹25,000
-                      </td>
+      <td className="p-5 font-bold text-[#14b8a6]">
+        ₹{project.budget}
+      </td>
 
-                      <td className="p-5">
+      <td className="p-5">
 
-                        <span className="bg-green-100 text-green-600 px-3 py-1 rounded-full text-xs">
-                          Paid
-                        </span>
+        <span className="bg-green-100 text-green-600 px-3 py-1 rounded-full text-xs">
 
-                      </td>
+          {project.paymentStatus || "Paid"}
 
-                      <td className="p-5 text-gray-500">
-                        24 Jul 2026
-                      </td>
+        </span>
 
-                    </tr>
+      </td>
 
-                  ))}
+      <td className="p-5 text-gray-500">
 
-                </tbody>
+        {new Date(
+          project.updatedAt
+        ).toLocaleDateString()}
+
+      </td>
+
+    </tr>
+
+  ))}
+
+</tbody>
 
               </table>
 

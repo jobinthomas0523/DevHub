@@ -18,4 +18,10 @@ projectRoute.post("/api/projects/create-checkout-session",authMiddleware,project
 //PAYMENT SUCCESS
 projectRoute.put("/api/projects/payment-success",authMiddleware,projectController.paymentSuccess)
 
+//ADMIN GET ALL PROJECTS
+projectRoute.get("/api/projects/all",projectController.getAllProjects);
+
+//ADMIN REVENUE
+projectRoute.get("/api/admin/revenue",projectController.getRevenueAnalytics);
+
 module.exports = projectRoute
