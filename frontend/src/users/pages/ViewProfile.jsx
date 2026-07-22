@@ -1,33 +1,38 @@
-import React, { useEffect, useState } from 'react'
-import Header from '../../components/Header'
-import Footer from '../../components/Footer'
-import Siderbar from '../components/Siderbar'
-import Updatecard from '../components/Updatecard'
-import { Textarea, TextInput } from 'flowbite-react'
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import Header from "../../components/Header";
+import Siderbar from "../components/Siderbar";
+import Updatecard from "../components/Updatecard";
 
 import {
   FaGithub,
   FaLinkedin,
-  FaMapMarkerAlt
-} from "react-icons/fa"
+  FaMapMarkerAlt,
+  FaEdit,
+  FaSignOutAlt,
+  FaCamera,
+  FaFileAlt,
+  FaHeart,
+  FaComment,
+  FaTimes,
+  FaSave,
+} from "react-icons/fa";
 
 import {
   getProfileAPI,
   getPostsAPI,
-  updateProfileAPI
-} from '../../services/allAPIs'
-
-import { useNavigate } from 'react-router-dom'
+  updateProfileAPI,
+} from "../../services/allAPIs";
 
 function ViewProfile() {
+  const navigate = useNavigate();
 
-  const navigate = useNavigate()
-
-  const [openDrawer, setOpenDrawer] = useState(false)
-
-  const [profile, setProfile] = useState({})
-
-  const [posts, setPosts] = useState([])
+  const [openDrawer, setOpenDrawer] = useState(false);
+  const [profile, setProfile] = useState({});
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState(false);
 
   const [editProfile, setEditProfile] = useState({
     name: "",
@@ -36,404 +41,1096 @@ function ViewProfile() {
     github: "",
     linkedin: "",
     location: "",
-    profile: ""
-  })
+    profile: "",
+  });
 
+  // =========================================
   // GET PROFILE
+  // =========================================
 
   const getProfile = async () => {
+    try {
+      setLoading(true);
 
-    const res = await getProfileAPI()
+      const res = await getProfileAPI();
 
-    if (res.status === 200) {
+      if (res.status === 200) {
+        setProfile(res.data);
 
-      setProfile(res.data)
-
-      setEditProfile({
-        name: res.data?.name || "",
-        bio: res.data?.bio || "",
-        skills: res.data?.skills?.join(", ") || "",
-        github: res.data?.github || "",
-        linkedin: res.data?.linkedin || "",
-        location: res.data?.location || "",
-        profile: ""
-      })
-
-    } else {
-
-      console.log(res)
-
+        setEditProfile({
+          name: res.data?.name || "",
+          bio: res.data?.bio || "",
+          skills: res.data?.skills?.join(", ") || "",
+          github: res.data?.github || "",
+          linkedin: res.data?.linkedin || "",
+          location: res.data?.location || "",
+          profile: "",
+        });
+      } else {
+        console.log("Profile error:", res);
+      }
+    } catch (error) {
+      console.log("Profile error:", error);
+    } finally {
+      setLoading(false);
     }
+  };
 
-  }
-
-  //GET MY POSTS
+  // =========================================
+  // GET MY POSTS
+  // =========================================
 
   const getMyPosts = async () => {
+    try {
+      const res = await getPostsAPI();
 
-    const res = await getPostsAPI()
+      if (res.status === 200) {
+        const myPosts = res.data.filter(
+          (post) =>
+            post?.user?._id === profile?._id ||
+            post?.user === profile?._id
+        );
 
-    if (res.status === 200) {
-
-      const myPosts = res.data.filter(
-        (p) => p.user?._id === profile?._id
-      )
-
-      setPosts(myPosts)
-
-    } else {
-
-      console.log(res)
-
+        setPosts(myPosts);
+      } else {
+        console.log("Posts error:", res);
+      }
+    } catch (error) {
+      console.log("Posts error:", error);
     }
-
-  }
-
-  useEffect(() => {
-    getProfile()
-  }, [])
+  };
 
   useEffect(() => {
+    getProfile();
+  }, []);
 
+  useEffect(() => {
     if (profile?._id) {
-      getMyPosts()
+      getMyPosts();
     }
+  }, [profile?._id]);
 
-  }, [profile])
-
-  // LOGOUT 
+  // =========================================
+  // LOGOUT
+  // =========================================
 
   const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
 
-    localStorage.removeItem("token")
-    localStorage.removeItem("user")
+    navigate("/");
+  };
 
-    navigate('/')
-
-  }
-
+  // =========================================
   // UPDATE PROFILE
+  // =========================================
 
   const handleUpdateProfile = async () => {
+    try {
+      setUpdating(true);
 
-    const formData = new FormData()
-
-    formData.append(
-      "name",
-      editProfile.name || profile.name
-    )
-
-    formData.append(
-      "bio",
-      editProfile.bio || profile.bio
-    )
-
-    formData.append(
-      "location",
-      editProfile.location || profile.location
-    )
-
-    formData.append(
-      "github",
-      editProfile.github || profile.github
-    )
-
-    formData.append(
-      "linkedin",
-      editProfile.linkedin || profile.linkedin
-    )
-
-    formData.append(
-      "skills",
-      JSON.stringify(
-        (
-          editProfile.skills ||
-          profile.skills?.join(",")
-        )
-          .split(",")
-          .map((s) => s.trim())
-      )
-    )
-
-    // PROFILE IMAGE
-    if (editProfile.profile instanceof File) {
+      const formData = new FormData();
 
       formData.append(
-        "profile",
-        editProfile.profile
-      )
+        "name",
+        editProfile.name || profile.name || ""
+      );
 
+      formData.append(
+        "bio",
+        editProfile.bio || profile.bio || ""
+      );
+
+      formData.append(
+        "location",
+        editProfile.location || profile.location || ""
+      );
+
+      formData.append(
+        "github",
+        editProfile.github || profile.github || ""
+      );
+
+      formData.append(
+        "linkedin",
+        editProfile.linkedin || profile.linkedin || ""
+      );
+
+      const skillsString =
+        editProfile.skills ||
+        profile.skills?.join(",") ||
+        "";
+
+      const skillsArray = skillsString
+        .split(",")
+        .map((skill) => skill.trim())
+        .filter(Boolean);
+
+      formData.append(
+        "skills",
+        JSON.stringify(skillsArray)
+      );
+
+      // PROFILE IMAGE
+      if (editProfile.profile instanceof File) {
+        formData.append(
+          "profile",
+          editProfile.profile
+        );
+      }
+
+      const res =
+        await updateProfileAPI(formData);
+
+      if (res.status === 200) {
+        setProfile(res.data);
+
+        setEditProfile({
+          name: res.data?.name || "",
+          bio: res.data?.bio || "",
+          skills:
+            res.data?.skills?.join(", ") || "",
+          github: res.data?.github || "",
+          linkedin: res.data?.linkedin || "",
+          location: res.data?.location || "",
+          profile: "",
+        });
+
+        setOpenDrawer(false);
+      } else {
+        console.log(
+          "Update profile error:",
+          res
+        );
+      }
+    } catch (error) {
+      console.log(
+        "Update profile error:",
+        error
+      );
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  // =========================================
+  // PROFILE IMAGE
+  // =========================================
+
+  const getProfileImage = () => {
+    if (profile?.profile) {
+      return `http://localhost:3000${profile.profile}`;
     }
 
-    const res = await updateProfileAPI(formData)
+    return "https://www.svgrepo.com/show/416634/user-profile-avatar.svg";
+  };
 
-    if (res.status === 200) {
+  // =========================================
+  // STATS
+  // =========================================
 
-      setProfile(res.data)
+  const totalLikes = posts.reduce(
+    (total, post) =>
+      total + (post?.likes || 0),
+    0
+  );
 
-      setOpenDrawer(false)
-
-    } else {
-
-      console.log(res)
-
-    }
-
-  }
+  const totalComments = posts.reduce(
+    (total, post) =>
+      total +
+      (post?.comments?.length || 0),
+    0
+  );
 
   return (
+    <div className="min-h-screen bg-[#09090B] text-white">
 
-    <div className="bg-gray-100 min-h-screen">
-
+      {/* HEADER */}
       <Header />
 
-      <div className="flex pt-20">
+      {/* BACKGROUND EFFECT */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+
+        <div className="
+          absolute
+          -top-40
+          left-[20%]
+          w-[500px]
+          h-[500px]
+          bg-violet-600/10
+          blur-[150px]
+          rounded-full
+        " />
+
+        <div className="
+          absolute
+          -bottom-40
+          right-[10%]
+          w-[500px]
+          h-[500px]
+          bg-indigo-600/5
+          blur-[150px]
+          rounded-full
+        " />
+
+      </div>
+
+      {/* ================================= */}
+      {/* MAIN LAYOUT */}
+      {/* ================================= */}
+
+      <div className="
+        relative
+        grid
+        grid-cols-12
+        gap-6
+        pt-24
+        px-4
+        lg:px-6
+        max-w-[1600px]
+        mx-auto
+      ">
 
         {/* SIDEBAR */}
-        <div className="w-64 fixed left-0 top-20 h-full">
-          <Siderbar />
-        </div>
 
-        {/* MAIN */}
-        <div className="ml-64 flex-1 px-6 pb-10">
+        <aside className="
+          hidden
+          lg:block
+          lg:col-span-2
+        ">
 
-          {/* PROFILE CARD */}
-          <div className="bg-white rounded-2xl shadow-md overflow-hidden">
+          <div className="sticky top-24">
+            <Siderbar />
+          </div>
 
-            {/* COVER */}
-            <div className="h-40 bg-gradient-to-r from-[#14b8a6] to-cyan-500"></div>
+        </aside>
 
-            <div className="px-8 pb-6 relative">
+        {/* MAIN CONTENT */}
 
-              {/* PROFILE IMAGE */}
-              <img
-                src={
-                  profile?.profile
-                    ? `http://localhost:3000${profile.profile}`
-                    : "https://www.svgrepo.com/show/416634/user-profile-avatar.svg"
-                }
-                alt="profile"
-                className="w-32 h-32 rounded-full border-4 border-white object-cover absolute -top-16"
-              />
+        <main className="
+          col-span-12
+          lg:col-span-10
+          pb-12
+        ">
 
-              {/* ACTIONS */}
-              <div className="flex justify-end gap-3 pt-4">
+          {loading ? (
 
-                <button
+            /* LOADING */
 
-                  onClick={() => setOpenDrawer(true)}
+            <div className="
+              h-[500px]
+              flex
+              items-center
+              justify-center
+            ">
 
-                  className="bg-[#14b8a6] hover:bg-[#0d9488] text-white px-5 py-2 rounded-lg"
-                >
-                  Edit Profile
-                </button>
+              <div className="text-center">
 
-                <button
-                  onClick={handleLogout}
-                  className="bg-red-500 hover:bg-red-600 text-white px-5 py-2 rounded-lg"
-                >
-                  Logout
-                </button>
+                <div className="
+                  w-8
+                  h-8
+                  mx-auto
+                  border-2
+                  border-zinc-700
+                  border-t-violet-500
+                  rounded-full
+                  animate-spin
+                " />
+
+                <p className="
+                  text-sm
+                  text-zinc-600
+                  mt-4
+                ">
+                  Loading profile...
+                </p>
 
               </div>
 
-              {/* DETAILS */}
-              <div className="pt-20">
+            </div>
 
-                <h2 className="text-3xl font-bold text-gray-800">
-                  {profile?.name || "No Name"}
-                </h2>
+          ) : (
 
-                <p className="text-gray-500 mt-1">
-                  {profile?.email}
-                </p>
+            <>
 
-                <div className="flex items-center gap-2 text-gray-500 text-sm mt-2">
-                  <FaMapMarkerAlt />
-                  {profile?.location || "India"}
+              {/* ================================= */}
+              {/* PROFILE CARD */}
+              {/* ================================= */}
+
+              <section className="
+                bg-zinc-900/70
+                border
+                border-zinc-800
+                rounded-2xl
+                overflow-hidden
+              ">
+
+                {/* COVER */}
+
+                <div className="
+                  relative
+                  h-44
+                  sm:h-52
+                  bg-gradient-to-r
+                  from-violet-950
+                  via-violet-800
+                  to-indigo-900
+                  overflow-hidden
+                ">
+
+                  {/* COVER GLOW */}
+
+                  <div className="
+                    absolute
+                    -top-24
+                    right-[15%]
+                    w-72
+                    h-72
+                    bg-violet-400/20
+                    blur-[90px]
+                    rounded-full
+                  " />
+
+                  <div className="
+                    absolute
+                    -bottom-24
+                    left-[15%]
+                    w-72
+                    h-72
+                    bg-indigo-400/20
+                    blur-[90px]
+                    rounded-full
+                  " />
+
+                  {/* GRID */}
+
+                  <div
+                    className="
+                      absolute
+                      inset-0
+                      opacity-[0.05]
+                    "
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
+                      backgroundSize:
+                        "30px 30px",
+                    }}
+                  />
+
+                  {/* LABEL */}
+
+                  <div className="
+                    absolute
+                    top-5
+                    right-5
+                    px-3
+                    py-1.5
+                    rounded-full
+                    bg-black/20
+                    backdrop-blur
+                    border
+                    border-white/10
+                    text-[11px]
+                  ">
+                    DevHub+ Developer
+                  </div>
+
                 </div>
 
-                {/* BIO */}
-                <p className="text-gray-600 mt-4 leading-relaxed max-w-3xl">
-                  {profile?.bio || "No bio added"}
-                </p>
+                {/* PROFILE BODY */}
 
-                {/* SKILLS */}
-                <div className="flex flex-wrap gap-3 mt-5">
+                <div className="
+                  relative
+                  px-5
+                  sm:px-8
+                  pb-8
+                ">
 
-                  {profile?.skills?.length > 0 ? (
+                  {/* PROFILE IMAGE */}
 
-                    profile.skills.map((skill, index) => (
+                  <div className="
+                    absolute
+                    -top-16
+                    sm:-top-20
+                  ">
 
-                      <span
-                        key={index}
-                        className="bg-[#14b8a617] text-[#14b8a6] px-4 py-1 rounded-full text-sm font-medium"
-                      >
-                        {skill}
+                    <div className="relative">
+
+                      <img
+                        src={getProfileImage()}
+                        alt={profile?.name || "Profile"}
+                        className="
+                          w-28
+                          h-28
+                          sm:w-36
+                          sm:h-36
+                          rounded-2xl
+                          object-cover
+                          bg-zinc-800
+                          border-4
+                          border-zinc-900
+                          shadow-2xl
+                        "
+                      />
+
+                      {/* ONLINE */}
+
+                      <span className="
+                        absolute
+                        bottom-1
+                        right-1
+                        w-4
+                        h-4
+                        bg-emerald-500
+                        rounded-full
+                        border-[3px]
+                        border-zinc-900
+                      " />
+
+                    </div>
+
+                  </div>
+
+                  {/* ACTIONS */}
+
+                  <div className="
+                    flex
+                    justify-end
+                    gap-2
+                    pt-4
+                    min-h-[70px]
+                  ">
+
+                    <button
+                      onClick={() =>
+                        setOpenDrawer(true)
+                      }
+                      className="
+                        flex
+                        items-center
+                        gap-2
+                        px-4
+                        py-2.5
+                        rounded-xl
+                        bg-violet-600
+                        hover:bg-violet-500
+                        text-sm
+                        font-medium
+                        transition
+                      "
+                    >
+
+                      <FaEdit />
+
+                      Edit Profile
+
+                    </button>
+
+                    <button
+                      onClick={handleLogout}
+                      className="
+                        flex
+                        items-center
+                        gap-2
+                        px-4
+                        py-2.5
+                        rounded-xl
+                        border
+                        border-zinc-700
+                        text-zinc-400
+                        hover:text-red-400
+                        hover:border-red-500/30
+                        hover:bg-red-500/5
+                        text-sm
+                        transition
+                      "
+                    >
+
+                      <FaSignOutAlt />
+
+                      <span className="hidden sm:inline">
+                        Logout
                       </span>
+
+                    </button>
+
+                  </div>
+
+                  {/* USER DETAILS */}
+
+                  <div className="mt-5">
+
+                    <h1 className="
+                      text-2xl
+                      sm:text-3xl
+                      font-bold
+                      tracking-tight
+                    ">
+                      {profile?.name ||
+                        "No Name"}
+                    </h1>
+
+                    <p className="
+                      text-sm
+                      text-zinc-500
+                      mt-1
+                    ">
+                      {profile?.email}
+                    </p>
+
+                    {/* LOCATION */}
+
+                    <div className="
+                      flex
+                      items-center
+                      gap-2
+                      text-sm
+                      text-zinc-500
+                      mt-3
+                    ">
+
+                      <FaMapMarkerAlt />
+
+                      <span>
+                        {profile?.location ||
+                          "Location not added"}
+                      </span>
+
+                    </div>
+
+                    {/* BIO */}
+
+                    <p className="
+                      text-sm
+                      sm:text-[15px]
+                      text-zinc-400
+                      leading-7
+                      mt-5
+                      max-w-3xl
+                    ">
+                      {profile?.bio ||
+                        "No bio added yet. Tell the DevHub+ community about yourself."}
+                    </p>
+
+                    {/* SKILLS */}
+
+                    <div className="
+                      flex
+                      flex-wrap
+                      gap-2
+                      mt-5
+                    ">
+
+                      {profile?.skills?.length >
+                      0 ? (
+
+                        profile.skills.map(
+                          (skill, index) => (
+
+                            <span
+                              key={index}
+                              className="
+                                px-3
+                                py-1.5
+                                rounded-lg
+                                bg-violet-500/10
+                                border
+                                border-violet-500/10
+                                text-violet-400
+                                text-xs
+                                font-medium
+                              "
+                            >
+                              {skill}
+                            </span>
+
+                          )
+                        )
+
+                      ) : (
+
+                        <p className="
+                          text-sm
+                          text-zinc-600
+                        ">
+                          No skills added
+                        </p>
+
+                      )}
+
+                    </div>
+
+                    {/* SOCIAL LINKS */}
+
+                    <div className="
+                      flex
+                      flex-wrap
+                      gap-3
+                      mt-6
+                    ">
+
+                      {profile?.github && (
+
+                        <a
+                          href={profile.github}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="
+                            flex
+                            items-center
+                            gap-2
+                            px-4
+                            py-2
+                            rounded-xl
+                            bg-zinc-950
+                            border
+                            border-zinc-800
+                            text-sm
+                            text-zinc-400
+                            hover:text-white
+                            hover:border-zinc-700
+                            transition
+                          "
+                        >
+
+                          <FaGithub />
+
+                          GitHub
+
+                        </a>
+
+                      )}
+
+                      {profile?.linkedin && (
+
+                        <a
+                          href={profile.linkedin}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="
+                            flex
+                            items-center
+                            gap-2
+                            px-4
+                            py-2
+                            rounded-xl
+                            bg-zinc-950
+                            border
+                            border-zinc-800
+                            text-sm
+                            text-zinc-400
+                            hover:text-white
+                            hover:border-zinc-700
+                            transition
+                          "
+                        >
+
+                          <FaLinkedin />
+
+                          LinkedIn
+
+                        </a>
+
+                      )}
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+              </section>
+
+              {/* ================================= */}
+              {/* STATS */}
+              {/* ================================= */}
+
+              <section className="
+                grid
+                grid-cols-1
+                sm:grid-cols-3
+                gap-4
+                mt-6
+              ">
+
+                {/* POSTS */}
+
+                <div className="
+                  bg-zinc-900/70
+                  border
+                  border-zinc-800
+                  rounded-2xl
+                  p-5
+                ">
+
+                  <div className="
+                    flex
+                    items-center
+                    justify-between
+                  ">
+
+                    <div>
+
+                      <p className="
+                        text-xs
+                        text-zinc-500
+                      ">
+                        Total Posts
+                      </p>
+
+                      <h3 className="
+                        text-2xl
+                        font-bold
+                        mt-2
+                      ">
+                        {posts.length}
+                      </h3>
+
+                    </div>
+
+                    <div className="
+                      w-11
+                      h-11
+                      rounded-xl
+                      bg-violet-500/10
+                      flex
+                      items-center
+                      justify-center
+                      text-violet-400
+                    ">
+
+                      <FaFileAlt />
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+                {/* LIKES */}
+
+                <div className="
+                  bg-zinc-900/70
+                  border
+                  border-zinc-800
+                  rounded-2xl
+                  p-5
+                ">
+
+                  <div className="
+                    flex
+                    items-center
+                    justify-between
+                  ">
+
+                    <div>
+
+                      <p className="
+                        text-xs
+                        text-zinc-500
+                      ">
+                        Total Likes
+                      </p>
+
+                      <h3 className="
+                        text-2xl
+                        font-bold
+                        mt-2
+                      ">
+                        {totalLikes}
+                      </h3>
+
+                    </div>
+
+                    <div className="
+                      w-11
+                      h-11
+                      rounded-xl
+                      bg-pink-500/10
+                      flex
+                      items-center
+                      justify-center
+                      text-pink-400
+                    ">
+
+                      <FaHeart />
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+                {/* COMMENTS */}
+
+                <div className="
+                  bg-zinc-900/70
+                  border
+                  border-zinc-800
+                  rounded-2xl
+                  p-5
+                ">
+
+                  <div className="
+                    flex
+                    items-center
+                    justify-between
+                  ">
+
+                    <div>
+
+                      <p className="
+                        text-xs
+                        text-zinc-500
+                      ">
+                        Total Comments
+                      </p>
+
+                      <h3 className="
+                        text-2xl
+                        font-bold
+                        mt-2
+                      ">
+                        {totalComments}
+                      </h3>
+
+                    </div>
+
+                    <div className="
+                      w-11
+                      h-11
+                      rounded-xl
+                      bg-cyan-500/10
+                      flex
+                      items-center
+                      justify-center
+                      text-cyan-400
+                    ">
+
+                      <FaComment />
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+              </section>
+
+              {/* ================================= */}
+              {/* POSTS */}
+              {/* ================================= */}
+
+              <section className="mt-8">
+
+                <div className="mb-5">
+
+                  <h2 className="
+                    text-xl
+                    font-bold
+                  ">
+                    My Activity
+                  </h2>
+
+                  <p className="
+                    text-sm
+                    text-zinc-600
+                    mt-1
+                  ">
+                    Posts you've shared with the
+                    DevHub+ community.
+                  </p>
+
+                </div>
+
+                <div className="
+                  max-w-3xl
+                  space-y-5
+                ">
+
+                  {posts.length > 0 ? (
+
+                    posts.map((post) => (
+
+                      <Updatecard
+                        key={post._id}
+                        post={post}
+                        refresh={getMyPosts}
+                      />
 
                     ))
 
                   ) : (
 
-                    <p className="text-sm text-gray-400">
-                      No skills added
-                    </p>
+                    <div className="
+                      bg-zinc-900/50
+                      border
+                      border-zinc-800
+                      rounded-2xl
+                      py-16
+                      text-center
+                    ">
+
+                      <div className="
+                        w-14
+                        h-14
+                        mx-auto
+                        rounded-2xl
+                        bg-violet-500/10
+                        flex
+                        items-center
+                        justify-center
+                        text-violet-400
+                      ">
+
+                        <FaFileAlt />
+
+                      </div>
+
+                      <h3 className="
+                        font-semibold
+                        mt-4
+                      ">
+                        No posts yet
+                      </h3>
+
+                      <p className="
+                        text-sm
+                        text-zinc-600
+                        mt-2
+                      ">
+                        Your posts will appear here.
+                      </p>
+
+                    </div>
 
                   )}
 
                 </div>
 
-                {/* SOCIALS */}
-                <div className="flex gap-5 mt-5 text-2xl text-gray-600">
+              </section>
 
-                  {profile?.github && (
-                    <a
-                      href={profile.github}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <FaGithub />
-                    </a>
-                  )}
+            </>
 
-                  {profile?.linkedin && (
-                    <a
-                      href={profile.linkedin}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <FaLinkedin />
-                    </a>
-                  )}
+          )}
 
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
-
-          {/* STATS */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6">
-
-            <div className="bg-white rounded-xl shadow p-6 text-center">
-
-              <h3 className="text-3xl font-bold text-[#14b8a6]">
-                {posts.length}
-              </h3>
-
-              <p className="text-gray-500 mt-1">
-                Posts
-              </p>
-
-            </div>
-
-            <div className="bg-white rounded-xl shadow p-6 text-center">
-
-              <h3 className="text-3xl font-bold text-[#14b8a6]">
-
-                {
-                  posts.reduce(
-                    (acc, p) => acc + p.likes,
-                    0
-                  )
-                }
-
-              </h3>
-
-              <p className="text-gray-500 mt-1">
-                Likes
-              </p>
-
-            </div>
-
-            <div className="bg-white rounded-xl shadow p-6 text-center">
-
-              <h3 className="text-3xl font-bold text-[#14b8a6]">
-
-                {
-                  posts.reduce(
-                    (acc, p) => acc + p.comments.length,
-                    0
-                  )
-                }
-
-              </h3>
-
-              <p className="text-gray-500 mt-1">
-                Comments
-              </p>
-
-            </div>
-
-          </div>
-
-          {/* POSTS */}
-          <div className="space-y-5 mt-8">
-
-            {posts.length > 0 ? (
-
-              posts.map((post) => (
-
-                <Updatecard
-                  key={post._id}
-                  post={post}
-                  isOwner={true}
-                  refresh={getMyPosts}
-                />
-
-              ))
-
-            ) : (
-
-              <p className="text-center text-gray-500">
-                No posts yet 🚀
-              </p>
-
-            )}
-
-          </div>
-
-        </div>
+        </main>
 
       </div>
 
-      {/* DRAWER*/}
+      {/* ================================= */}
+      {/* EDIT PROFILE DRAWER */}
+      {/* ================================= */}
 
-      {
-        openDrawer && (
+      {openDrawer && (
 
-          <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="
+          fixed
+          inset-0
+          z-[100]
+          flex
+          justify-end
+        ">
 
-            {/* OVERLAY */}
-            <div
-              className="absolute inset-0 bg-black/40"
-              onClick={() => setOpenDrawer(false)}
-            ></div>
+          {/* OVERLAY */}
 
-            {/* DRAWER */}
-            <div className="relative w-full max-w-md bg-white h-full shadow-2xl overflow-y-auto p-6">
+          <div
+            className="
+              absolute
+              inset-0
+              bg-black/70
+              backdrop-blur-sm
+            "
+            onClick={() =>
+              setOpenDrawer(false)
+            }
+          />
 
-              {/* HEADER */}
-              <div className="flex justify-between items-center mb-6">
+          {/* DRAWER */}
 
-                <h2 className="text-2xl font-bold">
+          <div className="
+            relative
+            w-full
+            max-w-md
+            h-full
+            bg-zinc-900
+            border-l
+            border-zinc-800
+            shadow-2xl
+            overflow-y-auto
+          ">
+
+            {/* HEADER */}
+
+            <div className="
+              sticky
+              top-0
+              z-10
+              flex
+              items-center
+              justify-between
+              p-5
+              bg-zinc-900/95
+              backdrop-blur
+              border-b
+              border-zinc-800
+            ">
+
+              <div>
+
+                <h2 className="
+                  text-lg
+                  font-bold
+                ">
                   Edit Profile
                 </h2>
 
-                <button
-                  onClick={() => setOpenDrawer(false)}
-                  className="text-xl"
-                >
-                  ✕
-                </button>
+                <p className="
+                  text-xs
+                  text-zinc-600
+                  mt-1
+                ">
+                  Update your profile information
+                </p>
 
               </div>
 
+              <button
+                onClick={() =>
+                  setOpenDrawer(false)
+                }
+                className="
+                  w-9
+                  h-9
+                  flex
+                  items-center
+                  justify-center
+                  rounded-lg
+                  text-zinc-500
+                  hover:text-white
+                  hover:bg-zinc-800
+                "
+              >
+
+                <FaTimes />
+
+              </button>
+
+            </div>
+
+            {/* DRAWER CONTENT */}
+
+            <div className="p-6">
+
               {/* PROFILE IMAGE */}
-              <div className="mb-6 flex justify-center">
+
+              <div className="
+                flex
+                flex-col
+                items-center
+                mb-8
+              ">
 
                 <input
                   type="file"
@@ -443,39 +1140,63 @@ function ViewProfile() {
                   onChange={(e) =>
                     setEditProfile({
                       ...editProfile,
-                      profile: e.target.files[0]
+                      profile:
+                        e.target.files[0],
                     })
                   }
                 />
 
                 <label
                   htmlFor="profileUpload"
-                  className="cursor-pointer relative group"
+                  className="
+                    cursor-pointer
+                    relative
+                    group
+                  "
                 >
 
                   <img
                     src={
-                      editProfile.profile instanceof File
-
-                        ? URL.createObjectURL(editProfile.profile)
-
-                        : profile?.profile
-
-                          ? `http://localhost:3000${profile.profile}`
-
-                          : "https://www.svgrepo.com/show/416634/user-profile-avatar.svg"
+                      editProfile.profile instanceof
+                      File
+                        ? URL.createObjectURL(
+                            editProfile.profile
+                          )
+                        : getProfileImage()
                     }
-
-                    alt="profile"
-
-                    className="w-28 h-28 rounded-full object-cover border-4 border-[#14b8a6]"
+                    alt="Profile"
+                    className="
+                      w-28
+                      h-28
+                      rounded-2xl
+                      object-cover
+                      border-2
+                      border-zinc-700
+                    "
                   />
 
-                  <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                  <div className="
+                    absolute
+                    inset-0
+                    bg-black/60
+                    rounded-2xl
+                    opacity-0
+                    group-hover:opacity-100
+                    flex
+                    flex-col
+                    items-center
+                    justify-center
+                    transition
+                  ">
 
-                    <p className="text-white text-sm">
-                      Change
-                    </p>
+                    <FaCamera />
+
+                    <span className="
+                      text-xs
+                      mt-2
+                    ">
+                      Change Photo
+                    </span>
 
                   </div>
 
@@ -483,141 +1204,317 @@ function ViewProfile() {
 
               </div>
 
-              {/* NAME */}
-              <div className="mb-4">
+              {/* FORM */}
 
-                <label className="text-sm font-medium">
-                  Name
-                </label>
+              <div className="space-y-5">
 
-                <TextInput
-                  value={editProfile.name}
-                  onChange={(e) =>
-                    setEditProfile({
-                      ...editProfile,
-                      name: e.target.value
-                    })
-                  }
-                />
+                {/* NAME */}
 
-              </div>
+                <div>
 
-              {/* BIO */}
-              <div className="mb-4">
+                  <label className="
+                    block
+                    text-xs
+                    text-zinc-400
+                    mb-2
+                  ">
+                    Name
+                  </label>
 
-                <label className="text-sm font-medium">
-                  Bio
-                </label>
+                  <input
+                    type="text"
+                    value={editProfile.name}
+                    onChange={(e) =>
+                      setEditProfile({
+                        ...editProfile,
+                        name: e.target.value,
+                      })
+                    }
+                    className="
+                      w-full
+                      bg-zinc-950
+                      border
+                      border-zinc-800
+                      rounded-xl
+                      p-3
+                      text-sm
+                      text-zinc-200
+                      outline-none
+                      focus:border-violet-500/50
+                    "
+                  />
 
-                <Textarea
-                  rows={4}
-                  value={editProfile.bio}
-                  onChange={(e) =>
-                    setEditProfile({
-                      ...editProfile,
-                      bio: e.target.value
-                    })
-                  }
-                />
+                </div>
 
-              </div>
+                {/* BIO */}
 
-              {/* SKILLS */}
-              <div className="mb-4">
+                <div>
 
-                <label className="text-sm font-medium">
-                  Skills
-                </label>
+                  <label className="
+                    block
+                    text-xs
+                    text-zinc-400
+                    mb-2
+                  ">
+                    Bio
+                  </label>
 
-                <TextInput
-                  value={editProfile.skills}
-                  onChange={(e) =>
-                    setEditProfile({
-                      ...editProfile,
-                      skills: e.target.value
-                    })
-                  }
-                  placeholder="React, Node, MongoDB"
-                />
+                  <textarea
+                    rows={4}
+                    value={editProfile.bio}
+                    onChange={(e) =>
+                      setEditProfile({
+                        ...editProfile,
+                        bio: e.target.value,
+                      })
+                    }
+                    className="
+                      w-full
+                      bg-zinc-950
+                      border
+                      border-zinc-800
+                      rounded-xl
+                      p-3
+                      text-sm
+                      text-zinc-200
+                      resize-none
+                      outline-none
+                      focus:border-violet-500/50
+                    "
+                  />
 
-              </div>
+                </div>
 
-              {/* LOCATION */}
-              <div className="mb-4">
+                {/* SKILLS */}
 
-                <label className="text-sm font-medium">
-                  Location
-                </label>
+                <div>
 
-                <TextInput
-                  value={editProfile.location}
-                  onChange={(e) =>
-                    setEditProfile({
-                      ...editProfile,
-                      location: e.target.value
-                    })
-                  }
-                />
+                  <label className="
+                    block
+                    text-xs
+                    text-zinc-400
+                    mb-2
+                  ">
+                    Skills
+                  </label>
 
-              </div>
+                  <input
+                    type="text"
+                    value={editProfile.skills}
+                    onChange={(e) =>
+                      setEditProfile({
+                        ...editProfile,
+                        skills: e.target.value,
+                      })
+                    }
+                    placeholder="React, Node.js, MongoDB"
+                    className="
+                      w-full
+                      bg-zinc-950
+                      border
+                      border-zinc-800
+                      rounded-xl
+                      p-3
+                      text-sm
+                      text-zinc-200
+                      outline-none
+                      focus:border-violet-500/50
+                    "
+                  />
 
-              {/* GITHUB */}
-              <div className="mb-4">
+                  <p className="
+                    text-[10px]
+                    text-zinc-700
+                    mt-2
+                  ">
+                    Separate skills using commas.
+                  </p>
 
-                <label className="text-sm font-medium">
-                  Github
-                </label>
+                </div>
 
-                <TextInput
-                  value={editProfile.github}
-                  onChange={(e) =>
-                    setEditProfile({
-                      ...editProfile,
-                      github: e.target.value
-                    })
-                  }
-                />
+                {/* LOCATION */}
 
-              </div>
+                <div>
 
-              {/* LINKEDIN */}
-              <div className="mb-6">
+                  <label className="
+                    block
+                    text-xs
+                    text-zinc-400
+                    mb-2
+                  ">
+                    Location
+                  </label>
 
-                <label className="text-sm font-medium">
-                  LinkedIn
-                </label>
+                  <input
+                    type="text"
+                    value={editProfile.location}
+                    onChange={(e) =>
+                      setEditProfile({
+                        ...editProfile,
+                        location:
+                          e.target.value,
+                      })
+                    }
+                    className="
+                      w-full
+                      bg-zinc-950
+                      border
+                      border-zinc-800
+                      rounded-xl
+                      p-3
+                      text-sm
+                      text-zinc-200
+                      outline-none
+                      focus:border-violet-500/50
+                    "
+                  />
 
-                <TextInput
-                  value={editProfile.linkedin}
-                  onChange={(e) =>
-                    setEditProfile({
-                      ...editProfile,
-                      linkedin: e.target.value
-                    })
-                  }
-                />
+                </div>
+
+                {/* GITHUB */}
+
+                <div>
+
+                  <label className="
+                    block
+                    text-xs
+                    text-zinc-400
+                    mb-2
+                  ">
+                    GitHub
+                  </label>
+
+                  <input
+                    type="text"
+                    value={editProfile.github}
+                    onChange={(e) =>
+                      setEditProfile({
+                        ...editProfile,
+                        github:
+                          e.target.value,
+                      })
+                    }
+                    placeholder="GitHub profile URL"
+                    className="
+                      w-full
+                      bg-zinc-950
+                      border
+                      border-zinc-800
+                      rounded-xl
+                      p-3
+                      text-sm
+                      text-zinc-200
+                      outline-none
+                      focus:border-violet-500/50
+                    "
+                  />
+
+                </div>
+
+                {/* LINKEDIN */}
+
+                <div>
+
+                  <label className="
+                    block
+                    text-xs
+                    text-zinc-400
+                    mb-2
+                  ">
+                    LinkedIn
+                  </label>
+
+                  <input
+                    type="text"
+                    value={editProfile.linkedin}
+                    onChange={(e) =>
+                      setEditProfile({
+                        ...editProfile,
+                        linkedin:
+                          e.target.value,
+                      })
+                    }
+                    placeholder="LinkedIn profile URL"
+                    className="
+                      w-full
+                      bg-zinc-950
+                      border
+                      border-zinc-800
+                      rounded-xl
+                      p-3
+                      text-sm
+                      text-zinc-200
+                      outline-none
+                      focus:border-violet-500/50
+                    "
+                  />
+
+                </div>
 
               </div>
 
               {/* SAVE */}
+
               <button
                 onClick={handleUpdateProfile}
-                className="w-full bg-[#14b8a6] hover:bg-[#0d9488] text-white py-3 rounded-lg font-medium"
+                disabled={updating}
+                className="
+                  w-full
+                  mt-7
+                  flex
+                  items-center
+                  justify-center
+                  gap-2
+                  py-3
+                  rounded-xl
+                  bg-violet-600
+                  hover:bg-violet-500
+                  disabled:bg-zinc-800
+                  disabled:text-zinc-600
+                  text-sm
+                  font-medium
+                  transition
+                "
               >
-                Save Changes
+
+                {updating ? (
+
+                  <>
+                    <span className="
+                      w-4
+                      h-4
+                      border-2
+                      border-zinc-500
+                      border-t-white
+                      rounded-full
+                      animate-spin
+                    " />
+
+                    Saving...
+                  </>
+
+                ) : (
+
+                  <>
+                    <FaSave />
+
+                    Save Changes
+                  </>
+
+                )}
+
               </button>
 
             </div>
 
           </div>
 
-        )
-      }
+        </div>
 
-      <Footer />
+      )}
 
     </div>
-  )
+  );
 }
 
-export default ViewProfile
+export default ViewProfile;

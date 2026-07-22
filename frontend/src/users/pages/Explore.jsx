@@ -1,525 +1,879 @@
-import React, { useEffect, useState } from "react";
-
+import React, { useEffect, useMemo, useState } from "react";
 import Header from "../../components/Header";
 import Sidebar from "../components/Siderbar";
 
 import {
-  Modal,
-  ModalBody,
-  ModalHeader,
-  Button,
-} from "flowbite-react";
+  Search,
+  SlidersHorizontal,
+  Star,
+  BriefcaseBusiness,
+  IndianRupee,
+  X,
+  Send,
+  UserRoundCheck,
+  Sparkles,
+  Eye,
+} from "lucide-react";
 
 import {
   getExpertsAPI,
-  createHireRequestAPI
+  createHireRequestAPI,
 } from "../../services/allAPIs";
 
 function ExploreExperts() {
-
-  // STATES
-
   const [experts, setExperts] = useState([]);
-
   const [selectedExpert, setSelectedExpert] = useState(null);
 
-  // VIEW MODAL
+  // MODALS
   const [openViewModal, setOpenViewModal] = useState(false);
-
-  // HIRE MODAL
   const [openHireModal, setOpenHireModal] = useState(false);
 
-  // REQUEST DATA
+  // FILTERS
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedSkill, setSelectedSkill] = useState("All Skills");
+
+  // HIRE REQUEST
   const [requestData, setRequestData] = useState({
-
     title: "",
-
     description: "",
-
     budget: "",
-
-    deadline: ""
-
+    deadline: "",
   });
 
   // FETCH EXPERTS
-
   const getExperts = async () => {
-
     const res = await getExpertsAPI();
 
     if (res.status === 200) {
-
       setExperts(res.data);
-
     } else {
-
       console.log(res);
-
     }
-
   };
 
   useEffect(() => {
-
     getExperts();
-
   }, []);
 
+  // GET UNIQUE SKILLS
+  const availableSkills = useMemo(() => {
+    const skills = experts.flatMap((expert) => expert.skills || []);
+
+    return ["All Skills", ...new Set(skills)];
+  }, [experts]);
+
+  // FILTER EXPERTS
+  const filteredExperts = useMemo(() => {
+    return experts.filter((expert) => {
+      const search = searchTerm.toLowerCase();
+
+      const matchesSearch =
+        expert.name?.toLowerCase().includes(search) ||
+        expert.skills?.some((skill) =>
+          skill.toLowerCase().includes(search)
+        );
+
+      const matchesSkill =
+        selectedSkill === "All Skills" ||
+        expert.skills?.includes(selectedSkill);
+
+      return matchesSearch && matchesSkill;
+    });
+  }, [experts, searchTerm, selectedSkill]);
+
   // VIEW EXPERT
-
   const handleView = (expert) => {
-
     setSelectedExpert(expert);
-
     setOpenViewModal(true);
-
   };
-  // OPEN HIRE MODAL
 
+  // OPEN HIRE
   const handleHireOpen = (expert) => {
-
     setSelectedExpert(expert);
-
     setOpenHireModal(true);
-
   };
 
   // SEND HIRE REQUEST
   const handleHireRequest = async () => {
+    if (!selectedExpert) return;
 
     const body = {
-
       expert: selectedExpert._id,
-
       title: requestData.title,
-
       description: requestData.description,
-
       budget: requestData.budget,
-
-      deadline: requestData.deadline
-
+      deadline: requestData.deadline,
     };
 
     const res = await createHireRequestAPI(body);
 
     if (res.status === 201) {
-
       alert("Hire request sent successfully 🚀");
 
       setOpenHireModal(false);
 
       setRequestData({
-
         title: "",
-
         description: "",
-
         budget: "",
-
-        deadline: ""
-
+        deadline: "",
       });
-
     } else {
-
       console.log(res);
-
     }
+  };
 
+  // PROFILE IMAGE
+  const getProfileImage = (expert) => {
+    return expert?.profile
+      ? `http://localhost:3000${expert.profile}`
+      : "https://i.pravatar.cc/150";
   };
 
   return (
-
-    <div className="bg-gray-100 min-h-screen">
-
+    <div className="min-h-screen bg-[#09090B] text-white">
       <Header />
 
-      <div className="flex pt-20">
+      {/* BACKGROUND GLOW */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute top-[-200px] left-[25%] w-[500px] h-[500px] bg-violet-600/10 blur-[150px] rounded-full" />
+
+        <div className="absolute bottom-[-200px] right-[10%] w-[500px] h-[500px] bg-cyan-500/5 blur-[150px] rounded-full" />
+      </div>
+
+      {/* MAIN LAYOUT */}
+      <div className="relative grid grid-cols-12 gap-6 pt-24 px-4 lg:px-6 max-w-[1600px] mx-auto">
 
         {/* SIDEBAR */}
-        <div className="w-64 fixed left-0 top-20 h-full">
-          <Sidebar />
-        </div>
+        <aside className="hidden lg:block lg:col-span-2">
+          <div className="sticky top-24">
+            <Sidebar />
+          </div>
+        </aside>
 
-        {/* MAIN */}
-        <div className="ml-64 flex-1 px-6 py-6">
+        {/* MAIN CONTENT */}
+        <main className="col-span-12 lg:col-span-10 pb-12">
 
-          {/* TITLE */}
-          <h1 className="text-3xl font-bold mb-6">
-            Explore Experts 🚀
-          </h1>
+          {/* PAGE HEADER */}
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-2">
+              <Sparkles
+                size={18}
+                className="text-violet-400"
+              />
 
-          {/* SEARCH BAR */}
-          <div className="bg-white p-4 rounded-lg shadow flex flex-wrap gap-4 mb-6 items-center">
+              <span className="text-sm font-medium text-violet-400">
+                DEVHUB+ EXPERT NETWORK
+              </span>
+            </div>
 
-            <input
-              type="text"
-              placeholder="Search skills..."
-              className="flex-1 min-w-[200px] border p-2 rounded-md outline-none"
-            />
+            <h1 className="text-3xl font-bold tracking-tight">
+              Explore Experts
+            </h1>
 
-            <select className="border p-2 rounded-md">
-              <option>All Skills</option>
-              <option>React</option>
-              <option>Node</option>
-              <option>MongoDB</option>
-            </select>
+            <p className="text-zinc-500 mt-2 max-w-2xl">
+              Connect with experienced developers, discover specialized
+              skills, and find the right expert for your next project.
+            </p>
+          </div>
 
+          {/* SEARCH & FILTER */}
+          <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 mb-7">
+            <div className="flex flex-col md:flex-row gap-3">
+
+              {/* SEARCH */}
+              <div className="relative flex-1">
+                <Search
+                  size={18}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500"
+                />
+
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) =>
+                    setSearchTerm(e.target.value)
+                  }
+                  placeholder="Search experts or skills..."
+                  className="
+                    w-full
+                    bg-zinc-950
+                    border border-zinc-800
+                    rounded-xl
+                    py-3
+                    pl-11
+                    pr-4
+                    text-sm
+                    text-zinc-200
+                    placeholder:text-zinc-600
+                    outline-none
+                    focus:border-violet-500/50
+                    focus:ring-2
+                    focus:ring-violet-500/10
+                    transition
+                  "
+                />
+              </div>
+
+              {/* SKILL FILTER */}
+              <div className="relative md:w-56">
+                <SlidersHorizontal
+                  size={17}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none"
+                />
+
+                <select
+                  value={selectedSkill}
+                  onChange={(e) =>
+                    setSelectedSkill(e.target.value)
+                  }
+                  className="
+                    w-full
+                    appearance-none
+                    bg-zinc-950
+                    border border-zinc-800
+                    rounded-xl
+                    py-3
+                    pl-11
+                    pr-4
+                    text-sm
+                    text-zinc-300
+                    outline-none
+                    focus:border-violet-500/50
+                  "
+                >
+                  {availableSkills.map((skill) => (
+                    <option key={skill} value={skill}>
+                      {skill}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* RESULTS INFO */}
+          <div className="flex items-center justify-between mb-5">
+            <div>
+              <h2 className="font-semibold text-zinc-200">
+                Available Experts
+              </h2>
+
+              <p className="text-xs text-zinc-600 mt-1">
+                {filteredExperts.length}{" "}
+                {filteredExperts.length === 1
+                  ? "expert"
+                  : "experts"}{" "}
+                found
+              </p>
+            </div>
           </div>
 
           {/* EXPERT GRID */}
-          <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredExperts.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
 
-            {
+              {filteredExperts.map((expert) => (
+                <div
+                  key={expert._id}
+                  className="
+                    group
+                    bg-zinc-900/70
+                    border border-zinc-800
+                    rounded-2xl
+                    p-5
+                    hover:border-violet-500/30
+                    hover:-translate-y-1
+                    transition-all
+                    duration-300
+                  "
+                >
 
-              experts.length > 0
+                  {/* PROFILE */}
+                  <div className="flex items-start justify-between">
 
-                ?
+                    <div className="flex items-center gap-3">
+                      <div className="relative">
+                        <img
+                          src={getProfileImage(expert)}
+                          alt={expert.name}
+                          className="w-14 h-14 rounded-xl object-cover ring-1 ring-zinc-700"
+                        />
 
-                experts.map((exp, index) => (
-
-                  <div
-                    key={index}
-                    className="bg-white p-5 rounded-xl shadow hover:shadow-lg hover:-translate-y-1 transition duration-300"
-                  >
-
-                    {/* PROFILE */}
-                    <div className="flex items-center gap-3 mb-4">
-
-                      <img
-
-                        src={
-                          exp.profile
-                            ? `http://localhost:3000${exp.profile}`
-                            : "https://i.pravatar.cc/100"
-                        }
-
-                        className="w-12 h-12 rounded-full object-cover"
-
-                        alt="profile"
-                      />
-
-                      <div>
-
-                        <h3 className="font-semibold">
-                          {exp.name}
-                        </h3>
-
-                        <p className="text-xs text-gray-500">
-                          {exp.completedJobs || 0} Jobs Completed
-                        </p>
-
+                        <span className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 rounded-full border-[3px] border-zinc-900" />
                       </div>
 
-                    </div>
+                      <div>
+                        <h3 className="font-semibold text-zinc-100">
+                          {expert.name}
+                        </h3>
 
-                    {/* SKILLS */}
-                    <div className="flex flex-wrap gap-2 mb-3">
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <UserRoundCheck
+                            size={13}
+                            className="text-violet-400"
+                          />
 
-                      {
-
-                        exp.skills?.map((skill, i) => (
-
-                          <span
-                            key={i}
-                            className="bg-blue-100 text-blue-600 px-2 py-1 text-xs rounded"
-                          >
-
-                            {skill}
-
+                          <span className="text-xs text-violet-400">
+                            Verified Expert
                           </span>
-
-                        ))
-
-                      }
-
+                        </div>
+                      </div>
                     </div>
 
                     {/* RATING */}
-                    <div className="flex items-center gap-1 text-yellow-400 mb-2">
+                    <div className="flex items-center gap-1 bg-zinc-800/70 px-2 py-1 rounded-lg">
+                      <Star
+                        size={13}
+                        className="text-amber-400"
+                        fill="currentColor"
+                      />
 
-                      {"⭐".repeat(exp.rating || 0)}
+                      <span className="text-xs font-medium">
+                        {expert.rating || 0}
+                      </span>
+                    </div>
+                  </div>
 
-                      {"☆".repeat(5 - (exp.rating || 0))}
+                  {/* SKILLS */}
+                  <div className="flex flex-wrap gap-2 mt-5 min-h-[56px]">
+                    {expert.skills?.length > 0 ? (
+                      expert.skills
+                        .slice(0, 4)
+                        .map((skill, index) => (
+                          <span
+                            key={index}
+                            className="
+                              h-fit
+                              px-2.5 py-1
+                              rounded-lg
+                              bg-violet-500/10
+                              border border-violet-500/10
+                              text-violet-400
+                              text-xs
+                            "
+                          >
+                            {skill}
+                          </span>
+                        ))
+                    ) : (
+                      <span className="text-xs text-zinc-600">
+                        No skills added
+                      </span>
+                    )}
+                  </div>
 
+                  {/* STATS */}
+                  <div className="grid grid-cols-2 gap-3 mt-5">
+
+                    <div className="bg-zinc-950/60 rounded-xl p-3">
+                      <div className="flex items-center gap-2 text-zinc-500">
+                        <BriefcaseBusiness size={14} />
+
+                        <span className="text-[11px]">
+                          Completed
+                        </span>
+                      </div>
+
+                      <p className="font-semibold text-sm mt-1.5">
+                        {expert.completedJobs || 0} Jobs
+                      </p>
                     </div>
 
-                    {/* RATE */}
-                    <p className="text-sm text-gray-600 mb-4">
-                      ₹{exp.hourlyRate}/hr
-                    </p>
+                    <div className="bg-zinc-950/60 rounded-xl p-3">
+                      <div className="flex items-center gap-1 text-zinc-500">
+                        <IndianRupee size={14} />
 
-                    {/* ACTIONS */}
-                    <div className="flex gap-3">
+                        <span className="text-[11px]">
+                          Hourly Rate
+                        </span>
+                      </div>
 
-                      {/* VIEW */}
-                      <button
-
-                        onClick={() => handleView(exp)}
-
-                        className="flex-1 border border-gray-300 py-2 rounded-md text-sm hover:bg-gray-100"
-                      >
-
-                        View
-
-                      </button>
-
-                      {/* HIRE */}
-                      <button
-
-                        onClick={() => handleHireOpen(exp)}
-
-                        className="flex-1 bg-[#14b8a5] text-white py-2 rounded-md text-sm hover:bg-[#028e7e]"
-                      >
-
-                        Hire
-
-                      </button>
-
+                      <p className="font-semibold text-sm mt-1.5">
+                        ₹{expert.hourlyRate || 0}/hr
+                      </p>
                     </div>
 
                   </div>
 
-                ))
+                  {/* ACTIONS */}
+                  <div className="grid grid-cols-2 gap-3 mt-5">
 
-                :
+                    <button
+                      onClick={() => handleView(expert)}
+                      className="
+                        flex items-center
+                        justify-center
+                        gap-2
+                        py-2.5
+                        rounded-xl
+                        border border-zinc-700
+                        text-sm
+                        text-zinc-300
+                        hover:bg-zinc-800
+                        hover:text-white
+                        transition
+                      "
+                    >
+                      <Eye size={16} />
+                      View
+                    </button>
 
-                <p className="text-gray-500">
-                  No experts found
-                </p>
+                    <button
+                      onClick={() =>
+                        handleHireOpen(expert)
+                      }
+                      className="
+                        flex items-center
+                        justify-center
+                        gap-2
+                        py-2.5
+                        rounded-xl
+                        bg-violet-600
+                        hover:bg-violet-500
+                        text-sm
+                        font-medium
+                        text-white
+                        transition
+                      "
+                    >
+                      <Send size={15} />
+                      Hire
+                    </button>
 
-            }
+                  </div>
 
-          </div>
+                </div>
+              ))}
 
-        </div>
+            </div>
+          ) : (
+            /* EMPTY STATE */
+            <div className="border border-zinc-800 bg-zinc-900/50 rounded-2xl py-20 text-center">
+              <Search
+                size={30}
+                className="mx-auto text-zinc-700"
+              />
 
+              <h3 className="font-semibold mt-4">
+                No experts found
+              </h3>
+
+              <p className="text-sm text-zinc-600 mt-2">
+                Try changing your search or skill filter.
+              </p>
+            </div>
+          )}
+
+        </main>
       </div>
 
-      {/* VIEW MODAL */}
-      <Modal
+      {/* VIEW EXPERT MODAL */}
+      {openViewModal && selectedExpert && (
+        <div
+          className="
+            fixed inset-0
+            z-[100]
+            bg-black/70
+            backdrop-blur-sm
+            flex items-center
+            justify-center
+            p-4
+          "
+          onClick={() => setOpenViewModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="
+              relative
+              w-full
+              max-w-lg
+              bg-zinc-900
+              border border-zinc-800
+              rounded-2xl
+              shadow-2xl
+              p-6
+            "
+          >
 
-        show={openViewModal}
+            {/* CLOSE */}
+            <button
+              onClick={() =>
+                setOpenViewModal(false)
+              }
+              className="
+                absolute
+                top-4 right-4
+                w-9 h-9
+                flex items-center
+                justify-center
+                rounded-lg
+                text-zinc-500
+                hover:text-white
+                hover:bg-zinc-800
+                transition
+              "
+            >
+              <X size={19} />
+            </button>
 
-        onClose={() => setOpenViewModal(false)}
-
-        dismissible
-      >
-
-        <ModalHeader>
-
-          Expert Profile
-
-        </ModalHeader>
-
-        <ModalBody>
-
-          {
-
-            selectedExpert && (
+            {/* PROFILE */}
+            <div className="flex items-center gap-4">
+              <img
+                src={getProfileImage(selectedExpert)}
+                alt={selectedExpert.name}
+                className="w-20 h-20 rounded-2xl object-cover ring-1 ring-zinc-700"
+              />
 
               <div>
+                <h2 className="text-xl font-bold">
+                  {selectedExpert.name}
+                </h2>
 
-                <div className="flex items-center gap-4 mb-5">
-
-                  <img
-
-                    src={
-                      selectedExpert.profile
-                        ? `http://localhost:3000${selectedExpert.profile}`
-                        : "https://i.pravatar.cc/100"
-                    }
-
-                    className="w-20 h-20 rounded-full object-cover"
-
-                    alt="profile"
+                <div className="flex items-center gap-2 mt-2">
+                  <UserRoundCheck
+                    size={15}
+                    className="text-violet-400"
                   />
 
-                  <div>
-
-                    <h2 className="text-2xl font-bold">
-                      {selectedExpert.name}
-                    </h2>
-
-                    <p className="text-gray-500">
-                      {selectedExpert.completedJobs || 0} Jobs Completed
-                    </p>
-
-                  </div>
-
+                  <span className="text-sm text-violet-400">
+                    Verified Expert
+                  </span>
                 </div>
+              </div>
+            </div>
 
-                {/* SKILLS */}
-                <div className="flex flex-wrap gap-2 mb-4">
-
-                  {
-
-                    selectedExpert.skills?.map((skill, i) => (
-
-                      <span
-                        key={i}
-                        className="bg-blue-100 text-blue-600 px-3 py-1 rounded text-sm"
-                      >
-
-                        {skill}
-
-                      </span>
-
-                    ))
-
-                  }
-
-                </div>
-
-                {/* BIO */}
-                <p className="text-gray-600 leading-relaxed">
-                  {selectedExpert.bio}
+            {/* STATS */}
+            <div className="grid grid-cols-3 gap-3 mt-6">
+              <div className="bg-zinc-950 rounded-xl p-3 text-center">
+                <p className="font-semibold">
+                  {selectedExpert.rating || 0}
                 </p>
-
+                <p className="text-[11px] text-zinc-600 mt-1">
+                  Rating
+                </p>
               </div>
 
-            )
+              <div className="bg-zinc-950 rounded-xl p-3 text-center">
+                <p className="font-semibold">
+                  {selectedExpert.completedJobs || 0}
+                </p>
+                <p className="text-[11px] text-zinc-600 mt-1">
+                  Jobs
+                </p>
+              </div>
 
-          }
+              <div className="bg-zinc-950 rounded-xl p-3 text-center">
+                <p className="font-semibold">
+                  ₹{selectedExpert.hourlyRate || 0}
+                </p>
+                <p className="text-[11px] text-zinc-600 mt-1">
+                  Per Hour
+                </p>
+              </div>
+            </div>
 
-        </ModalBody>
+            {/* BIO */}
+            <div className="mt-6">
+              <h3 className="text-sm font-semibold">
+                About
+              </h3>
 
-      </Modal>
+              <p className="text-sm text-zinc-500 leading-6 mt-2">
+                {selectedExpert.bio ||
+                  "This expert hasn't added a bio yet."}
+              </p>
+            </div>
+
+            {/* SKILLS */}
+            <div className="mt-6">
+              <h3 className="text-sm font-semibold">
+                Skills
+              </h3>
+
+              <div className="flex flex-wrap gap-2 mt-3">
+                {selectedExpert.skills?.map(
+                  (skill, index) => (
+                    <span
+                      key={index}
+                      className="
+                        px-3 py-1.5
+                        rounded-lg
+                        bg-violet-500/10
+                        text-violet-400
+                        text-xs
+                      "
+                    >
+                      {skill}
+                    </span>
+                  )
+                )}
+              </div>
+            </div>
+
+            {/* HIRE BUTTON */}
+            <button
+              onClick={() => {
+                setOpenViewModal(false);
+                handleHireOpen(selectedExpert);
+              }}
+              className="
+                w-full
+                mt-7
+                py-3
+                rounded-xl
+                bg-violet-600
+                hover:bg-violet-500
+                text-sm
+                font-medium
+                transition
+              "
+            >
+              Hire {selectedExpert.name}
+            </button>
+
+          </div>
+        </div>
+      )}
 
       {/* HIRE MODAL */}
-      <Modal
+      {openHireModal && selectedExpert && (
+        <div
+          className="
+            fixed inset-0
+            z-[100]
+            bg-black/70
+            backdrop-blur-sm
+            flex items-center
+            justify-center
+            p-4
+          "
+          onClick={() => setOpenHireModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="
+              relative
+              w-full
+              max-w-lg
+              bg-zinc-900
+              border border-zinc-800
+              rounded-2xl
+              shadow-2xl
+              p-6
+              max-h-[90vh]
+              overflow-y-auto
+            "
+          >
 
-        show={openHireModal}
+            {/* CLOSE */}
+            <button
+              onClick={() =>
+                setOpenHireModal(false)
+              }
+              className="
+                absolute
+                top-4 right-4
+                w-9 h-9
+                flex items-center
+                justify-center
+                rounded-lg
+                text-zinc-500
+                hover:text-white
+                hover:bg-zinc-800
+                transition
+              "
+            >
+              <X size={19} />
+            </button>
 
-        onClose={() => setOpenHireModal(false)}
+            <h2 className="text-xl font-bold">
+              Hire Expert
+            </h2>
 
-        dismissible
-      >
+            <p className="text-sm text-zinc-500 mt-1">
+              Send a project request to this expert.
+            </p>
 
-        <ModalHeader>
+            {/* EXPERT INFO */}
+            <div className="flex items-center gap-3 mt-6 p-3 bg-zinc-950 rounded-xl">
+              <img
+                src={getProfileImage(selectedExpert)}
+                alt={selectedExpert.name}
+                className="w-11 h-11 rounded-xl object-cover"
+              />
 
-          Hire Expert 🚀
+              <div>
+                <h3 className="text-sm font-semibold">
+                  {selectedExpert.name}
+                </h3>
 
-        </ModalHeader>
+                <p className="text-xs text-violet-400 mt-1">
+                  Verified Expert
+                </p>
+              </div>
+            </div>
 
-        <ModalBody>
+            {/* FORM */}
+            <div className="space-y-4 mt-6">
 
-          {
+              <div>
+                <label className="text-xs text-zinc-500">
+                  Project Title
+                </label>
 
-            selectedExpert && (
-
-              <div className="space-y-4">
-
-                {/* EXPERT */}
-                <div className="flex items-center gap-3">
-
-                  <img
-
-                    src={
-                      selectedExpert.profile
-                        ? `http://localhost:3000${selectedExpert.profile}`
-                        : "https://i.pravatar.cc/100"
-                    }
-
-                    className="w-14 h-14 rounded-full object-cover"
-
-                    alt="profile"
-                  />
-
-                  <div>
-
-                    <h3 className="font-semibold">
-                      {selectedExpert.name}
-                    </h3>
-
-                    <p className="text-sm text-gray-500">
-                      Expert
-                    </p>
-
-                  </div>
-
-                </div>
-
-                {/* TITLE */}
                 <input
                   type="text"
-                  placeholder="Project Title"
+                  placeholder="e.g. Build a React dashboard"
                   value={requestData.title}
                   onChange={(e) =>
                     setRequestData({
                       ...requestData,
-                      title: e.target.value
+                      title: e.target.value,
                     })
                   }
-                  className="w-full border rounded-lg p-3 outline-none"
+                  className="
+                    w-full
+                    mt-2
+                    bg-zinc-950
+                    border border-zinc-800
+                    rounded-xl
+                    p-3
+                    text-sm
+                    outline-none
+                    focus:border-violet-500/50
+                  "
                 />
+              </div>
 
-                {/* DESCRIPTION */}
+              <div>
+                <label className="text-xs text-zinc-500">
+                  Project Description
+                </label>
+
                 <textarea
                   rows={4}
-                  placeholder="Project Description"
+                  placeholder="Describe your project and requirements..."
                   value={requestData.description}
                   onChange={(e) =>
                     setRequestData({
                       ...requestData,
-                      description: e.target.value
+                      description: e.target.value,
                     })
                   }
-                  className="w-full border rounded-lg p-3 outline-none"
+                  className="
+                    w-full
+                    mt-2
+                    bg-zinc-950
+                    border border-zinc-800
+                    rounded-xl
+                    p-3
+                    text-sm
+                    resize-none
+                    outline-none
+                    focus:border-violet-500/50
+                  "
                 />
+              </div>
 
-                {/* BUDGET */}
-                <input
-                  type="number"
-                  placeholder="Budget"
-                  value={requestData.budget}
-                  onChange={(e) =>
-                    setRequestData({
-                      ...requestData,
-                      budget: e.target.value
-                    })
-                  }
-                  className="w-full border rounded-lg p-3 outline-none"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
-                {/* DEADLINE */}
-                <input
-                  type="text"
-                  placeholder="Deadline"
-                  value={requestData.deadline}
-                  onChange={(e) =>
-                    setRequestData({
-                      ...requestData,
-                      deadline: e.target.value
-                    })
-                  }
-                  className="w-full border rounded-lg p-3 outline-none"
-                />
+                <div>
+                  <label className="text-xs text-zinc-500">
+                    Budget
+                  </label>
 
-                {/* BUTTON */}
-                <Button
-                  onClick={handleHireRequest}
-                  className="w-full bg-[#14b8a5]"
-                >
-                  Send Hire Request
-                </Button>
+                  <input
+                    type="number"
+                    placeholder="₹ Budget"
+                    value={requestData.budget}
+                    onChange={(e) =>
+                      setRequestData({
+                        ...requestData,
+                        budget: e.target.value,
+                      })
+                    }
+                    className="
+                      w-full
+                      mt-2
+                      bg-zinc-950
+                      border border-zinc-800
+                      rounded-xl
+                      p-3
+                      text-sm
+                      outline-none
+                      focus:border-violet-500/50
+                    "
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs text-zinc-500">
+                    Deadline
+                  </label>
+
+                  <input
+                    type="text"
+                    placeholder="e.g. 2 weeks"
+                    value={requestData.deadline}
+                    onChange={(e) =>
+                      setRequestData({
+                        ...requestData,
+                        deadline: e.target.value,
+                      })
+                    }
+                    className="
+                      w-full
+                      mt-2
+                      bg-zinc-950
+                      border border-zinc-800
+                      rounded-xl
+                      p-3
+                      text-sm
+                      outline-none
+                      focus:border-violet-500/50
+                    "
+                  />
+                </div>
 
               </div>
 
-            )
+              {/* SUBMIT */}
+              <button
+                onClick={handleHireRequest}
+                disabled={
+                  !requestData.title.trim() ||
+                  !requestData.description.trim()
+                }
+                className="
+                  w-full
+                  flex items-center
+                  justify-center
+                  gap-2
+                  py-3
+                  rounded-xl
+                  bg-violet-600
+                  hover:bg-violet-500
+                  disabled:bg-zinc-800
+                  disabled:text-zinc-600
+                  disabled:cursor-not-allowed
+                  text-sm
+                  font-medium
+                  transition
+                "
+              >
+                <Send size={16} />
+                Send Hire Request
+              </button>
 
-          }
+            </div>
 
-        </ModalBody>
-
-      </Modal>
+          </div>
+        </div>
+      )}
 
     </div>
-
   );
-
 }
 
 export default ExploreExperts;

@@ -48,7 +48,7 @@ function App() {
       <Route path='/explore' element={<Explore/>}/>
       <Route path='/notification' element={<Notifications/>}/>
       <Route path='/profile/:id' element={<ViewProfile/>}/>
-      <Route path='/project/:id' element={<ViewProject/>}/>
+      <Route path='/projects' element={<ViewProject/>}/>
       <Route path='/myposts' element={<MyPost/>} />
       <Route path='/expert/:id' element={<ExpertProfile/>}/>
       <Route path="/payment-success" element={<PaymentSuccess />}/>
